@@ -1,0 +1,14 @@
+[
+  {
+    "type": "V",
+    "inject_type": "inHTML-URL",
+    "poc_type": "plain",
+    "method": "GET",
+    "data": "http://127.0.0.1:3000/search?q=%3Cscript%3Ealert(1)%3C/script%3E",
+    "param": "q",
+    "payload": "<script>alert(1)</script>",
+    "evidence": "1 Verified",
+    "cwe": "CWE-79",
+    "severity": "High"
+  }
+]

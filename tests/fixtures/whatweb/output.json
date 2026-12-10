@@ -1,0 +1,16 @@
+[
+  {
+    "target": "http://127.0.0.1:3000",
+    "http_status": 200,
+    "request_config": {"headers": {}},
+    "plugins": {
+      "HTTPServer": {"string": ["Express"]},
+      "X-Powered-By": {"string": ["Express"]},
+      "HTML5": {},
+      "Script": {"string": ["text/javascript"]},
+      "Title": {"string": ["OWASP Juice Shop"]},
+      "Cookies": {"string": ["language=en"]},
+      "UncommonHeaders": {"string": ["x-content-type-options,feature-policy"]}
+    }
+  }
+]

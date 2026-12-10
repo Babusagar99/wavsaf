@@ -1,0 +1,19 @@
+# API-only scan profile — no browser-based scanning
+profile: api
+description: "Scan API endpoints only (no spider/browser)"
+
+engines:
+  - nuclei
+  - wapiti
+
+rate_limit:
+  requests_per_second: 15
+
+timeouts:
+  engine_timeout_seconds: 600
+  connect_timeout_seconds: 10
+
+max_concurrency: 2
+
+ajax_spider: false
+verify: true

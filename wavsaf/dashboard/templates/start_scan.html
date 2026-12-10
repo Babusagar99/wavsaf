@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}New Scan — WAVSAF{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Launch <span class="grad">Scan</span></h1>
+    <p class="page-subtitle">Orchestrate multiple DAST engines against an allow-listed local target.</p>
+  </div>
+</div>
+
+{% if not scanners_available %}
+<div class="alert alert-warning">
+  <strong>No scanners detected on this host.</strong> This is expected on the development Mac —
+  real scans run on the Kali ARM64 VM.
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <!-- Configuration -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <h2 class="card-title">Configuration</h2>
+      <span class="badge badge-running">Guard enforced</span>
+    </div>
+
+    <form id="startScanForm">
+      <div class="form-group">
+        <label class="form-label" for="targetSelect">Target</label>
+        <select id="targetSelect" name="target" class="form-select" required>
+          {% for t in allowed_targets %}
+            <option value="{{ t.url }}">{{ t.label }} — {{ t.url }}</option>
+          {% else %}
+            <option value="" disabled selected>No allow-listed targets configured</option>
+          {% endfor %}
+        </select>
+        <div class="dim" style="font-size: 11px; margin-top: 6px;">Only hosts in <code>config/allowlist.yaml</code> can be scanned.</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Profile</label>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+          {% set profile_info = {'quick': ('Quick', 'Nuclei + Nikto · ~5 min'), 'full': ('Full', 'All engines · 20–40 min'), 'api': ('API', 'REST / JSON focus')} %}
+          {% for p in profiles %}
+          <label class="profile-card">
+            <input type="radio" name="profile" value="{{ p }}" {% if p == 'quick' %}checked{% endif %}>
+            <span class="profile-body">
+              <strong>{{ profile_info[p][0] }}</strong>
+              <span>{{ profile_info[p][1] }}</span>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Engines <span class="dim" style="text-transform:none; letter-spacing:0; font-weight:500;">— leave all unticked to use the profile default</span></label>
+        <div class="engine-grid">
+          {% set engine_info = {'zap': ('OWASP ZAP', 'Spider + active scan'), 'nuclei': ('Nuclei', 'Template-based'), 'wapiti': ('Wapiti', 'Black-box fuzzer'), 'nikto': ('Nikto', 'Server misconfig')} %}
+          {% set tool_found = {} %}
+          {% for t in tools %}{% set _ = tool_found.update({t.name|lower: t.found}) %}{% endfor %}
+          {% for e in engines %}
+          {% set found = tool_found.get(e, true) %}
+          <label class="engine-card {{ '' if found else 'missing' }}">
+            <input type="checkbox" name="engines" value="{{ e }}" {{ '' if found else 'disabled' }}>
+            <span class="profile-body">
+              <strong>{{ engine_info[e][0] }}</strong>
+              <span>{{ engine_info[e][1] if found else 'not installed' }}</span>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="dim" style="font-size: 11px; margin-top: 6px;">WhatWeb and testssl.sh recon run automatically before the engines.</div>
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="verifyCheck" name="verify" checked>
+          <span style="font-weight: 600;">Automated verification</span>
+        </label>
+        <div class="dim" style="font-size: 11px; margin: 4px 0 0 24px;">
+          Re-tests SQLi with <code>sqlmap</code> (detection only, level 1 / risk 1) and XSS with <code>dalfox</code>.
+        </div>
+      </div>
+
+      <button type="submit" id="submitBtn" class="btn btn-primary" style="width: 100%; padding: 13px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 3 14 9-14 9V3z"/></svg>
+        Start Scan
+      </button>
+    </form>
+  </div>
+
+  <!-- Live monitor -->
+  <div class="card" style="margin-bottom: 0; display: flex; flex-direction: column;">
+    <div class="card-header">
+      <h2 class="card-title">Live Monitor</h2>
+      <span id="scanStatusBadge" class="badge badge-not-applicable">Idle</span>
+    </div>
+
+    <div id="idleState" class="empty-state" style="flex: 1;">
+      <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+      <p style="font-weight: 600; color: var(--text-main);">No scan running</p>
+      <p style="font-size: 12px;">Progress and engine events will stream here.</p>
+    </div>
+
+    <div id="progressArea" style="display: none; flex: 1;">
+      <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px;">
+        <span style="font-weight: 600;" id="progressStage">Submitting…</span>
+        <span class="dim mono" id="progressScanId"></span>
+      </div>
+      <div class="bar-track" style="margin-bottom: 8px;"><div id="progressBar" class="bar-fill" style="width: 5%;"></div></div>
+      <div class="dim" style="font-size: 11px; margin-bottom: 16px;" id="elapsed">Elapsed 0:00</div>
+      <pre id="executionLogs" class="code-block" style="height: 300px;"></pre>
+      <div id="completedAction" style="display: none; margin-top: 16px;">
+        <a id="viewResultsBtn" href="#" class="btn btn-primary" style="width: 100%;">View Results →</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block head %}
+<style>
+  .profile-card, .engine-card { position: relative; cursor: pointer; display: block; }
+  .profile-card input, .engine-card input { position: absolute; opacity: 0; pointer-events: none; }
+  .profile-body {
+    display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid var(--border-color); background: rgba(2,6,23,0.45); transition: all 0.15s ease; height: 100%;
+  }
+  .profile-body strong { font-size: 13px; }
+  .profile-body span { font-size: 11px; color: var(--text-dim); }
+  .profile-card:hover .profile-body, .engine-card:hover .profile-body { border-color: var(--border-strong); }
+  .profile-card input:checked + .profile-body, .engine-card input:checked + .profile-body {
+    border-color: var(--brand-primary); background: rgba(34,211,238,0.08); box-shadow: 0 0 0 3px rgba(34,211,238,0.12);
+  }
+  .engine-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .engine-card.missing { opacity: 0.45; cursor: not-allowed; }
+  #executionLogs .ok { color: #4ade80; } #executionLogs .err { color: #fb7185; } #executionLogs .eng { color: #67e8f9; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const form = $('startScanForm'), submitBtn = $('submitBtn');
+  let pollTimer = null, clockTimer = null, startedAt = null;
+
+  function setBadge(cls, text) { const b = $('scanStatusBadge'); b.className = 'badge ' + cls; b.textContent = text; }
+  function esc(s) { return s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+  function renderLogs(lines) {
+    $('executionLogs').innerHTML = lines.map(l => {
+      const e = esc(l);
+      if (/FAILED|ERROR/.test(l)) return `<span class="err">${e}</span>`;
+      if (/completed|Saved/.test(l)) return `<span class="ok">${e}</span>`;
+      if (/\] \[/.test(l)) return `<span class="eng">${e}</span>`;
+      return e;
+    }).join('\n');
+    $('executionLogs').scrollTop = $('executionLogs').scrollHeight;
+  }
+  function progressFor(lines) {
+    const t = lines.join('\n');
+    if (/Saved scan/.test(t)) return 100;
+    if (/Scoring/.test(t)) return 92;
+    if (/Verification/.test(t)) return 82;
+    if (/Correlation/.test(t)) return 75;
+    const started = (t.match(/\] started/g) || []).length;
+    const done = (t.match(/\] (completed|FAILED)/g) || []).length;
+    if (started) return Math.min(70, 20 + Math.round(50 * done / Math.max(started, 1)));
+    if (/Recon/.test(t)) return 12;
+    return 5;
+  }
+  function tick() {
+    const s = Math.floor((Date.now() - startedAt) / 1000);
+    $('elapsed').textContent = `Elapsed ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+  function finish(ok, scanId, error) {
+    clearInterval(pollTimer); clearInterval(clockTimer);
+    submitBtn.disabled = false; submitBtn.lastChild.textContent = ok ? ' Start Another Scan' : ' Retry Scan';
+    if (ok) {
+      setBadge('badge-verified', 'Completed');
+      $('progressBar').style.width = '100%';
+      $('progressStage').textContent = 'Scan complete';
+      $('viewResultsBtn').href = `/scan/${scanId}`;
+      $('completedAction').style.display = 'block';
+    } else {
+      setBadge('badge-critical', 'Failed');
+      $('progressStage').textContent = error || 'Scan failed';
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      target: form.target.value,
+      profile: form.querySelector('input[name="profile"]:checked').value,
+      engines: [...form.querySelectorAll('input[name="engines"]:checked')].map(c => c.value),
+      verify: $('verifyCheck').checked
+    };
+    submitBtn.disabled = true;
+    $('idleState').style.display = 'none';
+    $('progressArea').style.display = 'block';
+    $('completedAction').style.display = 'none';
+    setBadge('badge-running', 'Running');
+    $('progressStage').textContent = 'Submitting…';
+    renderLogs([]);
+    startedAt = Date.now(); clockTimer = setInterval(tick, 1000);
+
+    try {
+      const res = await fetch('/api/scan/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Failed to start scan');
+      const scanId = data.scan_id;
+      $('progressScanId').textContent = scanId;
+      pollTimer = setInterval(async () => {
+        try {
+          const r = await fetch(`/api/scan/${scanId}/status`);
+          if (!r.ok) return;
+          const s = await r.json();
+          const logs = s.logs || [];
+          renderLogs(logs);
+          $('progressStage').textContent = s.current_step || 'Running…';
+          $('progressBar').style.width = progressFor(logs) + '%';
+          if (s.status === 'completed') finish(true, scanId);
+          else if (s.status === 'failed') finish(false, scanId, s.error);
+        } catch (err) { console.warn(err); }
+      }, 2000);
+    } catch (err) {
+      renderLogs([`ERROR: ${err.message}`]);
+      finish(false, null, err.message);
+    }
+  });
+})();
+</script>
+{% endblock %}

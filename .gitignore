@@ -1,0 +1,34 @@
+# Virtual environments
+.venv/
+
+# Environment variables (secrets)
+.env
+
+# Scan output
+runs/
+
+# SQLite databases
+*.db
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Type checker / linter caches
+.mypy_cache/
+.ruff_cache/
+
+# Generated reports & Word drafts
+reports/
+*.docx
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/

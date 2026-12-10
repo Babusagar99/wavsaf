@@ -1,0 +1,8 @@
+# WAVSAF allow-list
+# Only these host:port combinations may receive scan traffic.
+# Safety rule #1: the guard checks every outbound request against this list.
+allowed_targets:
+  - host: "127.0.0.1"
+    ports: [3000, 4280, 8080, 8090]
+  - host: "localhost"
+    ports: [3000, 4280, 8080, 8090]

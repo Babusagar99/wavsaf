@@ -1,0 +1,32 @@
+target: http://127.0.0.1:4280
+vulnerabilities:
+  - title: "SQL Injection"
+    url: "http://127.0.0.1:4280/vulnerabilities/sqli/"
+    parameter: "id"
+    vuln_class: "sqli"
+    cwe: 89
+    method: "GET"
+  - title: "Reflected XSS"
+    url: "http://127.0.0.1:4280/vulnerabilities/xss_r/"
+    parameter: "name"
+    vuln_class: "xss"
+    cwe: 79
+    method: "GET"
+  - title: "Command Injection"
+    url: "http://127.0.0.1:4280/vulnerabilities/exec/"
+    parameter: "ip"
+    vuln_class: "command_injection"
+    cwe: 78
+    method: "POST"
+  - title: "CSRF"
+    url: "http://127.0.0.1:4280/vulnerabilities/csrf/"
+    parameter: "password_new"
+    vuln_class: "csrf"
+    cwe: 352
+    method: "GET"
+  - title: "File Inclusion"
+    url: "http://127.0.0.1:4280/vulnerabilities/fi/"
+    parameter: "page"
+    vuln_class: "path_traversal"
+    cwe: 98
+    method: "GET"

@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>WAVSAF Vulnerability Assessment Report - {{ scan.target }}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 20mm 15mm 20mm 15mm;
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-size: 8pt;
+        color: #64748b;
+      }
+      @bottom-left {
+        content: "WAVSAF Assessment Report — Confidential";
+        font-size: 8pt;
+        color: #64748b;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 10pt;
+      line-height: 1.5;
+      color: #1e293b;
+      background-color: #ffffff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Print page-break helpers */
+    .page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+    .avoid-break {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    /* Header & Cover */
+    .cover {
+      padding: 40px 0 30px 0;
+      border-bottom: 2px solid #e2e8f0;
+      margin-bottom: 30px;
+    }
+    .brand-tag {
+      display: inline-block;
+      font-size: 9pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #0284c7;
+      margin-bottom: 8px;
+    }
+    h1.report-title {
+      font-size: 24pt;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+    .report-subtitle {
+      font-size: 12pt;
+      color: #475569;
+      margin-bottom: 24px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px 24px;
+      background-color: #f8fafc;
+      padding: 16px 20px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .meta-item {
+      font-size: 9.5pt;
+    }
+    .meta-label {
+      font-weight: 600;
+      color: #64748b;
+      display: inline-block;
+      min-width: 120px;
+    }
+    .meta-value {
+      color: #0f172a;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Section Headings */
+    h2.section-title {
+      font-size: 15pt;
+      font-weight: 700;
+      color: #0f172a;
+      border-bottom: 2px solid #0284c7;
+      padding-bottom: 6px;
+      margin-top: 32px;
+      margin-bottom: 16px;
+    }
+    h3.subsection-title {
+      font-size: 12pt;
+      font-weight: 700;
+      color: #1e293b;
+      margin-top: 20px;
+      margin-bottom: 10px;
+    }
+
+    /* Stat Cards */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      padding: 12px;
+      border-radius: 6px;
+      color: #ffffff;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .kpi-card.critical { background-color: #dc2626; }
+    .kpi-card.high { background-color: #ea580c; }
+    .kpi-card.medium { background-color: #f59e0b; color: #111827; }
+    .kpi-card.low { background-color: #3b82f6; }
+    .kpi-card.info { background-color: #6b7280; }
+    .kpi-count {
+      font-size: 20pt;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .kpi-label {
+      font-size: 8pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Tables */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 24px;
+      font-size: 9pt;
+    }
+    table.data-table th, table.data-table td {
+      border: 1px solid #e2e8f0;
+      padding: 8px 12px;
+      text-align: left;
+    }
+    table.data-table th {
+      background-color: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+    }
+    table.data-table tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 7.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .badge-critical { background-color: #dc2626; color: #ffffff; }
+    .badge-high { background-color: #ea580c; color: #ffffff; }
+    .badge-medium { background-color: #f59e0b; color: #111827; }
+    .badge-low { background-color: #3b82f6; color: #ffffff; }
+    .badge-info { background-color: #6b7280; color: #ffffff; }
+
+    .badge-verified { background-color: #15803d; color: #ffffff; }
+    .badge-suppressed { background-color: #475569; color: #ffffff; }
+    .badge-not-applicable { background-color: #e2e8f0; color: #475569; }
+    .badge-needs-review { background-color: #ca8a04; color: #ffffff; }
+
+    .badge-engine {
+      background-color: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      margin-right: 4px;
+      margin-bottom: 2px;
+    }
+
+    /* Finding Detail Card */
+    .finding-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      background-color: #ffffff;
+      overflow: hidden;
+    }
+    .finding-header {
+      padding: 12px 16px;
+      background-color: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .finding-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .finding-title {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .finding-body {
+      padding: 16px;
+    }
+    .finding-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px 16px;
+      margin-bottom: 12px;
+      font-size: 8.5pt;
+    }
+    .field-row {
+      display: flex;
+    }
+    .field-key {
+      font-weight: 600;
+      color: #64748b;
+      min-width: 100px;
+    }
+    .field-val {
+      color: #1e293b;
+      word-break: break-all;
+    }
+    .code-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #0369a1;
+    }
+
+    .finding-section {
+      margin-top: 12px;
+    }
+    .finding-section-title {
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+    .finding-desc {
+      font-size: 9pt;
+      color: #334155;
+      margin-bottom: 10px;
+    }
+    pre.evidence-block {
+      background-color: #0f172a;
+      color: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 8pt;
+      white-space: pre-wrap;
+      word-break: break-all;
+      overflow-x: auto;
+      margin-bottom: 10px;
+    }
+    .remediation-box {
+      background-color: #f0fdf4;
+      border-left: 3px solid #22c55e;
+      padding: 10px 14px;
+      border-radius: 0 6px 6px 0;
+      font-size: 9pt;
+      color: #166534;
+    }
+
+    .notes-box {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 16px;
+      border-radius: 6px;
+      font-size: 9pt;
+      color: #334155;
+      margin-bottom: 16px;
+    }
+    .notes-box ul {
+      margin-left: 20px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cover Section -->
+  <section class="cover">
+    <span class="brand-tag">WAVSAF Dynamic Assessment Framework</span>
+    <h1 class="report-title">Web Application Vulnerability Assessment</h1>
+    <div class="report-subtitle">Correlated Multi-Engine DAST Analysis &amp; Automated Verification Report</div>
+
+    <div class="meta-grid">
+      <div class="meta-item">
+        <span class="meta-label">Target URL:</span>
+        <span class="meta-value">{{ scan.target }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Scan ID:</span>
+        <span class="meta-value">{{ scan.id }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Scan Date:</span>
+        <span class="meta-value">{{ scan.started.strftime('%Y-%m-%d %H:%M:%S UTC') if scan.started else 'N/A' }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Profile:</span>
+        <span class="meta-value">{{ scan.profile | upper }}</span>
+      </div>
+      <div class="meta-item" style="grid-column: 1 / -1;">
+        <span class="meta-label">Engines &amp; Versions:</span>
+        <span class="meta-value">
+          {% if scan.engine_runs %}
+            {% for r in scan.engine_runs %}
+              {{ r.engine }}{% if r.version %} (v{{ r.version }}){% endif %}{% if not loop.last %}, {% endif %}
+            {% endfor %}
+          {% else %}
+            Multi-Engine Ensemble
+          {% endif %}
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Executive Summary -->
+  <section>
+    <h2 class="section-title">1. Executive Summary</h2>
+    <p style="margin-bottom: 16px; font-size: 9.5pt; color: #334155;">
+      WAVSAF conducted a correlated dynamic application security evaluation against
+      <strong>{{ scan.target }}</strong> using an ensemble of open-source DAST scanners.
+      A total of <strong>{{ scan.finding_count }}</strong> unique vulnerability findings were correlated.
+      Automated secondary verification was dispatched to eliminate false positives and score residual risk under CVSS 4.0.
+    </p>
+
+    {% set counts = scan.severity_counts %}
+    <div class="kpi-row">
+      <div class="kpi-card critical">
+        <div class="kpi-count">{{ counts.get('critical', 0) }}</div>
+        <div class="kpi-label">Critical</div>
+      </div>
+      <div class="kpi-card high">
+        <div class="kpi-count">{{ counts.get('high', 0) }}</div>
+        <div class="kpi-label">High</div>
+      </div>
+      <div class="kpi-card medium">
+        <div class="kpi-count">{{ counts.get('medium', 0) }}</div>
+        <div class="kpi-label">Medium</div>
+      </div>
+      <div class="kpi-card low">
+        <div class="kpi-count">{{ counts.get('low', 0) }}</div>
+        <div class="kpi-label">Low</div>
+      </div>
+      <div class="kpi-card info">
+        <div class="kpi-count">{{ counts.get('info', 0) }}</div>
+        <div class="kpi-label">Informational</div>
+      </div>
+    </div>
+
+    <h3 class="subsection-title">Severity Breakdown</h3>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Severity</th>
+          <th>Text Label</th>
+          <th>Count</th>
+          <th>Percentage</th>
+          <th>Action Requirement</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge badge-critical">Critical</span></td>
+          <td>CRITICAL</td>
+          <td>{{ counts.get('critical', 0) }}</td>
+          <td>{{ "%.1f"|format((counts.get('critical', 0) / (scan.finding_count or 1)) * 100) }}%</td>
+          <td>Immediate remediation required; direct exposure or compromise.</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-high">High</span></td>
+          <td>HIGH</td>
+          <td>{{ counts.get('high', 0) }}</td>
+          <td>{{ "%.1f"|format((counts.get('high', 0) / (scan.finding_count or 1)) * 100) }}%</td>
+          <td>Prioritised remediation; significant exploit potential.</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-medium">Medium</span></td>
+          <td>MEDIUM</td>
+          <td>{{ counts.get('medium', 0) }}</td>
+          <td>{{ "%.1f"|format((counts.get('medium', 0) / (scan.finding_count or 1)) * 100) }}%</td>
+          <td>Scheduled remediation in standard update cycle.</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-low">Low</span></td>
+          <td>LOW</td>
+          <td>{{ counts.get('low', 0) }}</td>
+          <td>{{ "%.1f"|format((counts.get('low', 0) / (scan.finding_count or 1)) * 100) }}%</td>
+          <td>Defense-in-depth hardening recommendation.</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-info">Info</span></td>
+          <td>INFO</td>
+          <td>{{ counts.get('info', 0) }}</td>
+          <td>{{ "%.1f"|format((counts.get('info', 0) / (scan.finding_count or 1)) * 100) }}%</td>
+          <td>Informational notice or reconnaissance observation.</td>
+        </tr>
+        <tr style="font-weight: 700; background-color: #f1f5f9;">
+          <td colspan="2">Total Correlated Findings</td>
+          <td>{{ scan.finding_count }}</td>
+          <td>100.0%</td>
+          <td>—</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- OWASP Top 10:2025 Coverage Table -->
+  <section class="avoid-break">
+    <h2 class="section-title">2. OWASP Top 10:2025 Coverage</h2>
+    <p style="margin-bottom: 12px; font-size: 9pt; color: #475569;">
+      Distribution of active findings mapped to the OWASP Top 10:2025 categories:
+    </p>
+
+    {% set owasp_cats = [
+      ('A01', 'Broken Access Control'),
+      ('A02', 'Cryptographic Failures'),
+      ('A03', 'Injection'),
+      ('A04', 'Insecure Design'),
+      ('A05', 'Security Misconfiguration'),
+      ('A06', 'Vulnerable and Outdated Components'),
+      ('A07', 'Identification and Authentication Failures'),
+      ('A08', 'Software and Data Integrity Failures'),
+      ('A09', 'Security Logging and Monitoring Failures'),
+      ('A10', 'Server-Side Request Forgery (SSRF)')
+    ] %}
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 100px;">OWASP Ref</th>
+          <th>Category Name</th>
+          <th style="width: 120px; text-align: center;">Active Findings</th>
+          <th>Coverage Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cat_code, cat_title in owasp_cats %}
+          {% set ns = namespace(count=0) %}
+          {% for f in findings %}
+            {% if f.verification != 'suppressed' and (cat_code in (f.owasp_2025 or '')) %}
+              {% set ns.count = ns.count + 1 %}
+            {% endif %}
+          {% endfor %}
+          <tr>
+            <td><strong>{{ cat_code }}:2025</strong></td>
+            <td>{{ cat_title }}</td>
+            <td style="text-align: center; font-weight: 700; font-family: ui-monospace, monospace;">{{ ns.count }}</td>
+            <td>
+              {% if ns.count > 0 %}
+                <span style="color: #dc2626; font-weight: 600;">Identified ({{ ns.count }})</span>
+              {% else %}
+                <span style="color: #64748b;">No issues detected</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Detailed Findings Section -->
+  <section class="page-break">
+    <h2 class="section-title">3. Detailed Vulnerability Findings</h2>
+    <p style="margin-bottom: 16px; font-size: 9pt; color: #475569;">
+      Active findings sorted by severity. Each entry documents the target URL, parameter, corroborating engines, verification result, CVSS vector, and remediation advice.
+    </p>
+
+    {% set severity_order = ['critical', 'high', 'medium', 'low', 'info'] %}
+    {% set findings_list = findings if findings is defined else scan.findings %}
+    {% set ns_total_active = namespace(has_any=false) %}
+
+    {% for sev in severity_order %}
+      {% for finding in findings_list %}
+        {% if finding.severity.value == sev and finding.verification != 'suppressed' and finding.verification.value != 'suppressed' %}
+          {% set ns_total_active.has_any = true %}
+          <div class="finding-card avoid-break">
+            <div class="finding-header">
+              <div class="finding-title-group">
+                {% if finding.severity.value == 'critical' %}
+                  <span class="badge badge-critical">Critical</span>
+                {% elif finding.severity.value == 'high' %}
+                  <span class="badge badge-high">High</span>
+                {% elif finding.severity.value == 'medium' %}
+                  <span class="badge badge-medium">Medium</span>
+                {% elif finding.severity.value == 'low' %}
+                  <span class="badge badge-low">Low</span>
+                {% else %}
+                  <span class="badge badge-info">Info</span>
+                {% endif %}
+
+                <span class="finding-title">{{ finding.title }}</span>
+              </div>
+
+              <div>
+                {% if finding.verification == 'verified' or finding.verification.value == 'verified' %}
+                  <span class="badge badge-verified">VERIFIED</span>
+                {% elif finding.verification == 'suppressed' or finding.verification.value == 'suppressed' %}
+                  <span class="badge badge-suppressed">SUPPRESSED</span>
+                {% elif finding.verification == 'needs_review' or finding.verification.value == 'needs_review' %}
+                  <span class="badge badge-needs-review">NEEDS REVIEW</span>
+                {% else %}
+                  <span class="badge badge-not-applicable">NOT APPLICABLE</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="finding-body">
+              <div class="finding-grid">
+                <div class="field-row">
+                  <span class="field-key">URL:</span>
+                  <span class="field-val code-val">{{ finding.url or 'N/A' }}</span>
+                </div>
+                <div class="field-row">
+                  <span class="field-key">HTTP Method:</span>
+                  <span class="field-val code-val">{{ finding.method or 'GET' }}</span>
+                </div>
+                <div class="field-row">
+                  <span class="field-key">Parameter:</span>
+                  <span class="field-val code-val">{{ finding.parameter or 'None / Body' }}</span>
+                </div>
+                <div class="field-row">
+                  <span class="field-key">CVSS Score:</span>
+                  <span class="field-val">
+                    <strong>{{ finding.cvss_score }}</strong>
+                    {% if finding.cvss_vector %}
+                      <span style="font-size: 7.5pt; color: #64748b;">({{ finding.cvss_vector }})</span>
+                    {% endif %}
+                  </span>
+                </div>
+                <div class="field-row">
+                  <span class="field-key">CWE:</span>
+                  <span class="field-val">
+                    {% if finding.cwe_id %}CWE-{{ finding.cwe_id }}{% else %}Unassigned{% endif %}
+                  </span>
+                </div>
+                <div class="field-row">
+                  <span class="field-key">OWASP 2025:</span>
+                  <span class="field-val">{{ finding.owasp_2025 or 'Unmapped' }}</span>
+                </div>
+                <div class="field-row" style="grid-column: 1 / -1;">
+                  <span class="field-key">Reporting Engines:</span>
+                  <span class="field-val">
+                    {% for eng in finding.engines %}
+                      <span class="badge badge-engine">{{ eng }}</span>
+                    {% else %}
+                      <span class="badge badge-engine">Unattributed</span>
+                    {% endfor %}
+                  </span>
+                </div>
+              </div>
+
+              {% if finding.description %}
+                <div class="finding-section">
+                  <div class="finding-section-title">Description</div>
+                  <div class="finding-desc">{{ finding.description }}</div>
+                </div>
+              {% endif %}
+
+              {% if finding.evidence %}
+                <div class="finding-section">
+                  <div class="finding-section-title">Evidence</div>
+                  <pre class="evidence-block">{{ finding.evidence }}</pre>
+                </div>
+              {% endif %}
+
+              {% if finding.remediation %}
+                <div class="finding-section">
+                  <div class="finding-section-title">Remediation</div>
+                  <div class="remediation-box">{{ finding.remediation }}</div>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+
+    {% if not ns_total_active.has_any %}
+      <p style="font-style: italic; color: #64748b;">No active vulnerabilities identified.</p>
+    {% endif %}
+  </section>
+
+  <!-- Suppressed Findings Appendix -->
+  <section class="page-break">
+    <h2 class="section-title">4. Suppressed Findings Appendix</h2>
+    <div class="notes-box">
+      <strong>Verification Filtering Logic:</strong>
+      Findings in this section were detected during the preliminary scanning phase but subsequently
+      invalidated by WAVSAF's automated targeted re-verification step (e.g., via non-destructive sqlmap or dalfox validation).
+      These findings are suppressed from the active risk score to eliminate false positives while retaining an immutable audit trail.
+    </div>
+
+    {% set suppressed_list = suppressed if (suppressed is defined and suppressed) else (scan.findings if (scan is defined and scan.findings) else findings) %}
+    {% set ns_suppressed = namespace(count=0) %}
+    {% for finding in suppressed_list %}
+      {% if finding.verification == 'suppressed' or finding.verification.value == 'suppressed' %}
+        {% set ns_suppressed.count = ns_suppressed.count + 1 %}
+        <div class="finding-card avoid-break" style="border-color: #cbd5e1; opacity: 0.9;">
+          <div class="finding-header" style="background-color: #f1f5f9;">
+            <div class="finding-title-group">
+              <span class="badge badge-suppressed">SUPPRESSED</span>
+              <span class="finding-title" style="color: #475569;">{{ finding.title }}</span>
+            </div>
+            <div>
+              <span style="font-size: 8pt; color: #64748b;">Original Severity: {{ finding.severity.value | upper }}</span>
+            </div>
+          </div>
+          <div class="finding-body">
+            <div class="finding-grid">
+              <div class="field-row">
+                <span class="field-key">URL:</span>
+                <span class="field-val code-val">{{ finding.url }}</span>
+              </div>
+              <div class="field-row">
+                <span class="field-key">Parameter:</span>
+                <span class="field-val code-val">{{ finding.parameter or 'N/A' }}</span>
+              </div>
+              <div class="field-row">
+                <span class="field-key">Reported By:</span>
+                <span class="field-val">
+                  {% for eng in finding.engines %}
+                    <span class="badge badge-engine">{{ eng }}</span>
+                  {% endfor %}
+                </span>
+              </div>
+              <div class="field-row">
+                <span class="field-key">Status Reason:</span>
+                <span class="field-val" style="color: #475569;">Automated verification confirmed negative (no payload execution).</span>
+              </div>
+            </div>
+
+            {% if finding.evidence %}
+              <div class="finding-section">
+                <div class="finding-section-title">Original Scanner Evidence</div>
+                <pre class="evidence-block" style="background-color: #1e293b; color: #94a3b8;">{{ finding.evidence }}</pre>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+    {% endfor %}
+
+    {% if ns_suppressed.count == 0 %}
+      <p style="font-style: italic; color: #64748b;">No findings were suppressed in this scan.</p>
+    {% endif %}
+  </section>
+
+  <!-- Methodology Notes -->
+  <section class="avoid-break">
+    <h2 class="section-title">5. Methodology Notes</h2>
+    <div class="notes-box">
+      <p><strong>Assessment Methodology and Safety Guarantees:</strong></p>
+      <ul>
+        <li><strong>Ensemble Architecture:</strong> WAVSAF orchestrates multiple heterogeneous DAST scanners (including OWASP ZAP, Nuclei, Wapiti, and Nikto) in parallel, aggregating individual tool outputs into a unified canonical schema.</li>
+        <li><strong>Cross-Engine Correlation:</strong> Findings are deduplicated based on canonicalised URL paths, HTTP methods, input parameters, and CWE classifications to provide unified reporting and multi-engine confidence scoring.</li>
+        <li><strong>Target Guard Safety:</strong> All scanning actions are strictly bound to target hosts defined in <code>config/allowlist.yaml</code> (restricted to loopback 127.0.0.1 / localhost). No external network targets are ever assessed.</li>
+        <li><strong>Non-Destructive Verification:</strong> Secondary validation mechanisms (sqlmap, dalfox) are configured with strict safety constraints to detect vulnerabilities without executing data extraction, destructive commands, or denial-of-service payloads.</li>
+        <li><strong>CVSS 4.0 Standard:</strong> Vulnerability severity scores are computed using the Common Vulnerability Scoring System (CVSS) v4.0 specification, reflecting current impact and exploitability metrics.</li>
+      </ul>
+    </div>
+  </section>
+
+</body>
+</html>

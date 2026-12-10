@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Scan {{ scan_id }} running — WAVSAF{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <a href="/" class="dim" style="text-decoration: none; font-size: 13px;">← Overview</a>
+    <h1 class="page-title" style="margin-top: 6px;">Scan <span class="grad mono">{{ scan_id }}</span></h1>
+    <p class="page-subtitle"><span class="mono">{{ job.target }}</span> · profile {{ job.profile }}</p>
+  </div>
+  <span id="badge" class="badge badge-running"><span class="pulse" style="width:6px;height:6px;"></span>&nbsp;Running</span>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title" id="stage">{{ job.current_step or 'Starting…' }}</h2>
+    <span class="card-hint">Refreshes every 3 s · results open automatically when finished</span>
+  </div>
+  <pre id="logs" class="code-block" style="height: 420px;">{{ (job.logs or []) | join('\n') }}</pre>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const id = {{ scan_id | tojson }};
+  const logs = document.getElementById('logs');
+  logs.scrollTop = logs.scrollHeight;
+  const timer = setInterval(async () => {
+    const r = await fetch(`/api/scan/${id}/status`);
+    if (!r.ok) return;
+    const s = await r.json();
+    logs.textContent = (s.logs || []).join('\n');
+    logs.scrollTop = logs.scrollHeight;
+    document.getElementById('stage').textContent = s.current_step || 'Running…';
+    if (s.status === 'completed') { clearInterval(timer); location.reload(); }
+    if (s.status === 'failed') {
+      clearInterval(timer);
+      const b = document.getElementById('badge'); b.className = 'badge badge-critical'; b.textContent = 'Failed';
+    }
+  }, 3000);
+})();
+</script>
+{% endblock %}

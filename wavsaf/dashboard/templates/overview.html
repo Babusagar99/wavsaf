@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}Overview — WAVSAF{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Security <span class="grad">Overview</span></h1>
+    <p class="page-subtitle">Correlated multi-engine DAST results across {{ kpis.targets }} target{{ '' if kpis.targets == 1 else 's' }} · {{ kpis.scans }} scan{{ '' if kpis.scans == 1 else 's' }} recorded</p>
+  </div>
+  <a href="/scan/new" class="btn btn-primary">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+    Launch Scan
+  </a>
+</div>
+
+{% if running_jobs %}
+<div class="alert alert-info" style="display:flex; align-items:center; gap:12px;">
+  <span class="pulse"></span>
+  <div style="flex:1;">
+    {% for j in running_jobs %}
+      <div><strong>Scan running</strong> · <span class="mono">{{ j.target }}</span> · {{ j.current_step or 'starting…' }}</div>
+    {% endfor %}
+  </div>
+  <a class="btn btn-secondary btn-sm" href="/scan/{{ running_jobs[0].id }}">Watch live →</a>
+</div>
+{% endif %}
+
+<!-- KPI tiles -->
+<div class="kpi-grid">
+  <div class="kpi-tile" style="--accent: var(--brand-primary);">
+    <div class="kpi-top">
+      <div class="kpi-label">Correlated Findings</div>
+      <div class="kpi-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
+    </div>
+    <div class="kpi-value">{{ kpis.total_findings }}</div>
+    <div class="kpi-sub">{{ kpis.multi_engine }} confirmed by 2+ engines</div>
+  </div>
+
+  <div class="kpi-tile" style="--accent: var(--sev-critical);">
+    <div class="kpi-top">
+      <div class="kpi-label">Critical + High</div>
+      <div class="kpi-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></div>
+    </div>
+    <div class="kpi-value" style="color: var(--sev-critical);">{{ kpis.critical_high }}</div>
+    <div class="kpi-sub">Highest-priority remediation items</div>
+  </div>
+
+  <div class="kpi-tile" style="--accent: var(--ver-verified);">
+    <div class="kpi-top">
+      <div class="kpi-label">Verified</div>
+      <div class="kpi-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><path d="m22 4-10 10-3-3"/></svg></div>
+    </div>
+    <div class="kpi-value" style="color: var(--ver-verified);">{{ "%.1f"|format(kpis.verified_pct) }}%</div>
+    <div class="kpi-sub">{{ kpis.verified }} re-tested and confirmed</div>
+  </div>
+
+  <div class="kpi-tile" style="--accent: var(--ver-suppressed);">
+    <div class="kpi-top">
+      <div class="kpi-label">Suppressed FPs</div>
+      <div class="kpi-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></div>
+    </div>
+    <div class="kpi-value">{{ kpis.suppressed }}</div>
+    <div class="kpi-sub">Filtered out by verification</div>
+  </div>
+</div>
+
+{% if scans %}
+<!-- Charts row 1 -->
+<div class="grid-3">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Findings Trend</h2>
+      <span class="card-hint">Per scan, oldest → newest</span>
+    </div>
+    <div style="position: relative; height: 280px;"><canvas id="timelineChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Severity Mix</h2>
+      <span class="card-hint">Latest scan per target</span>
+    </div>
+    <div style="position: relative; height: 280px;"><canvas id="severityChart"></canvas></div>
+  </div>
+</div>
+
+<!-- Charts row 2 -->
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">OWASP Top 10:2025 Coverage</h2>
+      <span class="card-hint">Gaps highlight DAST blind spots (RQ3)</span>
+    </div>
+    <div style="position: relative; height: 300px;"><canvas id="owaspChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Engine Contribution</h2>
+      <span class="card-hint">Total vs. unique findings (RQ1)</span>
+    </div>
+    <div style="position: relative; height: 300px;"><canvas id="engineChart"></canvas></div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Scan table -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Scan History</h2>
+    <span class="card-hint">Allow-listed targets only</span>
+  </div>
+  {% if scans %}
+  <div class="table-container">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Target</th>
+          <th>Scan</th>
+          <th>Profile</th>
+          <th>Started</th>
+          <th>Duration</th>
+          <th>Severity</th>
+          <th>Findings</th>
+          <th style="text-align:right;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in scans %}
+        <tr>
+          <td><span class="mono" style="color: var(--brand-primary); font-weight: 600;">{{ s.target }}</span></td>
+          <td><code class="dim">{{ s.id }}</code></td>
+          <td><span class="badge badge-tag">{{ s.profile }}</span></td>
+          <td class="muted">{{ s.started }}</td>
+          <td class="muted">{{ s.duration }}</td>
+          <td style="white-space: nowrap;">
+            {% for k in ['critical', 'high', 'medium', 'low', 'info'] %}
+              {% set n = s.sev[k] %}
+              <span class="sev-pill {{ 'zero' if n == 0 else 'badge-' ~ k }}" title="{{ k|capitalize }}">{{ n }}</span>
+            {% endfor %}
+          </td>
+          <td>
+            <strong style="font-size: 15px;">{{ s.findings }}</strong>
+            {% if s.verified %}<span class="badge badge-verified" style="margin-left:6px;">{{ s.verified }} verified</span>{% endif %}
+          </td>
+          <td style="text-align:right;"><a href="/scan/{{ s.id }}" class="btn btn-secondary btn-sm">Open →</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+    <p style="font-size: 15px; font-weight: 600; color: var(--text-main); margin-bottom: 6px;">No scans yet</p>
+    <p style="margin-bottom: 18px;">Launch your first orchestrated scan against a local lab target.</p>
+    <a href="/scan/new" class="btn btn-primary">Launch Scan</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if scans %}
+<script>
+(function () {
+  const C = window.WAVSAF_COLORS;
+  const data = {{ charts_json | safe }};
+
+  // Trend
+  const tctx = document.getElementById('timelineChart').getContext('2d');
+  const grad = tctx.createLinearGradient(0, 0, 0, 280);
+  grad.addColorStop(0, 'rgba(34,211,238,0.35)');
+  grad.addColorStop(1, 'rgba(34,211,238,0)');
+  new Chart(tctx, {
+    type: 'line',
+    data: {
+      labels: data.timeline.labels,
+      datasets: [
+        { label: 'Total findings', data: data.timeline.total, borderColor: C.cyan, backgroundColor: grad,
+          fill: true, tension: 0.35, pointRadius: 4, pointBackgroundColor: C.cyan, borderWidth: 2.5 },
+        { label: 'Critical + High', data: data.timeline.critical_high, borderColor: C.critical,
+          backgroundColor: 'transparent', borderDash: [6, 4], tension: 0.35, pointRadius: 3, borderWidth: 2 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'top', align: 'end' } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } }
+  });
+
+  // Severity donut
+  const sevKeys = ['critical', 'high', 'medium', 'low', 'info'];
+  const sevVals = sevKeys.map(k => data.severity[k] || 0);
+  const sevTotal = sevVals.reduce((a, b) => a + b, 0);
+  new Chart(document.getElementById('severityChart'), {
+    type: 'doughnut',
+    data: { labels: sevKeys.map(k => k[0].toUpperCase() + k.slice(1)),
+      datasets: [{ data: sevVals, backgroundColor: sevKeys.map(k => C[k]), borderColor: '#0b1220', borderWidth: 3, hoverOffset: 8 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '68%',
+      plugins: { legend: { position: 'bottom' } } },
+    plugins: [{ id: 'centerText', afterDraw(chart) {
+      const { ctx, chartArea: a } = chart; const x = (a.left + a.right) / 2, y = (a.top + a.bottom) / 2;
+      ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = '#e5e7eb';
+      ctx.font = '800 28px Inter, system-ui'; ctx.fillText(sevTotal, x, y + 4);
+      ctx.fillStyle = '#64748b'; ctx.font = '600 11px Inter, system-ui'; ctx.fillText('FINDINGS', x, y + 22); ctx.restore();
+    } }]
+  });
+
+  // OWASP coverage
+  const owaspLabels = Object.keys(data.owasp);
+  const owaspVals = Object.values(data.owasp);
+  new Chart(document.getElementById('owaspChart'), {
+    type: 'bar',
+    data: { labels: owaspLabels, datasets: [{ label: 'Findings', data: owaspVals,
+      backgroundColor: owaspVals.map((v, i) => owaspLabels[i] === 'Unmapped' ? 'rgba(148,163,184,0.35)' : (v === 0 ? 'rgba(244,63,94,0.18)' : C.indigo)),
+      borderRadius: 6, borderSkipped: false }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { afterLabel: c => c.raw === 0 ? 'Not covered by any engine' : '' } } },
+      scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } } }
+  });
+
+  // Engine contribution
+  const engines = Object.keys(data.engines);
+  new Chart(document.getElementById('engineChart'), {
+    type: 'bar',
+    data: { labels: engines.map(e => e.toUpperCase()),
+      datasets: [
+        { label: 'Total', data: engines.map(e => data.engines[e].total), backgroundColor: C.cyan, borderRadius: 6 },
+        { label: 'Unique to engine', data: engines.map(e => data.engines[e].unique), backgroundColor: C.violet, borderRadius: 6 }
+      ] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', align: 'end' } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } }
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

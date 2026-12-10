@@ -1,0 +1,20 @@
+target: http://127.0.0.1:8080
+vulnerabilities:
+  - title: "SQL Injection"
+    url: "http://127.0.0.1:8080/WebGoat/SqlInjection/attack"
+    parameter: "account"
+    vuln_class: "sqli"
+    cwe: 89
+    method: "POST"
+  - title: "XSS"
+    url: "http://127.0.0.1:8080/WebGoat/CrossSiteScripting/attack"
+    parameter: "field1"
+    vuln_class: "xss"
+    cwe: 79
+    method: "POST"
+  - title: "SSRF"
+    url: "http://127.0.0.1:8080/WebGoat/SSRF/task1"
+    parameter: "url"
+    vuln_class: "ssrf"
+    cwe: 918
+    method: "POST"

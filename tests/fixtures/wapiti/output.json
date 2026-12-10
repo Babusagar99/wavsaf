@@ -1,0 +1,48 @@
+{
+  "vulnerabilities": {
+    "Cross Site Scripting": [
+      {
+        "method": "GET",
+        "path": "/search",
+        "info": "XSS vulnerability found via injection in parameter q",
+        "level": 1,
+        "parameter": "q",
+        "http_request": "GET /search?q=%3Cscript%3Ealert%28%27wapiti%27%29%3C%2Fscript%3E HTTP/1.1",
+        "curl_command": "curl 'http://127.0.0.1:3000/search?q=<script>alert(1)</script>'",
+        "wstg": ["WSTG-INPV-01"],
+        "cwe": 79
+      }
+    ],
+    "SQL Injection": [
+      {
+        "method": "POST",
+        "path": "/rest/user/login",
+        "info": "SQL Injection via parameter email",
+        "level": 2,
+        "parameter": "email",
+        "http_request": "POST /rest/user/login HTTP/1.1",
+        "curl_command": "curl -X POST http://127.0.0.1:3000/rest/user/login -d 'email=test'",
+        "wstg": ["WSTG-INPV-05"],
+        "cwe": 89
+      }
+    ],
+    "Content Security Policy Configuration": [
+      {
+        "method": "GET",
+        "path": "/",
+        "info": "CSP is not set",
+        "level": 3,
+        "parameter": "",
+        "http_request": "GET / HTTP/1.1",
+        "curl_command": "curl http://127.0.0.1:3000/",
+        "wstg": ["WSTG-CONF-12"],
+        "cwe": 693
+      }
+    ]
+  },
+  "infos": {
+    "target": "http://127.0.0.1:3000",
+    "date": "2025-01-15",
+    "version": "3.2.10"
+  }
+}

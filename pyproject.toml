@@ -1,0 +1,73 @@
+[build-system]
+requires = ["setuptools>=70", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wavsaf"
+version = "0.1.0"
+description = "Web Application Vulnerability Scanning and Assessment Framework"
+readme = "README.md"
+requires-python = ">=3.12"
+license = {text = "MIT"}
+authors = [{name = "Babu Sagar"}]
+
+dependencies = [
+    "typer>=0.9,<1",
+    "rich>=13,<14",
+    "pydantic>=2.5,<3",
+    "pyyaml>=6,<7",
+    "httpx>=0.27,<1",
+    "sqlalchemy>=2.0,<3",
+    "jinja2>=3.1,<4",
+    "weasyprint>=62,<63",
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.32,<1",
+    "cvss>=3.2,<4",
+    "zaproxy>=0.4,<1",
+    "pandas>=2.2,<3",
+    "matplotlib>=3.9,<4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8,<9",
+    "pytest-asyncio>=0.24,<1",
+    "ruff>=0.8,<1",
+    "mypy>=1.13,<2",
+    "types-PyYAML>=6,<7",
+]
+
+[project.scripts]
+wavsaf = "wavsaf.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["wavsaf*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 99
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "SIM", "TCH"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+plugins = ["pydantic.mypy"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[[tool.mypy.overrides]]
+module = ["cvss.*", "weasyprint.*", "zapv2.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+markers = [
+    "integration: marks tests that require scanners or targets (deselect with '-m \"not integration\"')",
+]

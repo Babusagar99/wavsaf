@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}{{ finding.title }} — WAVSAF Finding{% endblock %}
+
+{% block content %}
+<!-- Breadcrumbs -->
+<div style="margin-bottom: 20px;">
+  <a href="/scan/{{ scan.id if scan is defined else finding.scan_id }}" style="color: var(--text-muted); text-decoration: none; font-size: 13px;">
+    &larr; Back to Scan (<code>{{ scan.id if scan is defined else finding.scan_id }}</code>)
+  </a>
+</div>
+
+<!-- Header Card -->
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px;">
+        {% if finding.severity.value == 'critical' %}
+          <span class="badge badge-critical" style="font-size: 12px; padding: 4px 10px;">Critical</span>
+        {% elif finding.severity.value == 'high' %}
+          <span class="badge badge-high" style="font-size: 12px; padding: 4px 10px;">High</span>
+        {% elif finding.severity.value == 'medium' %}
+          <span class="badge badge-medium" style="font-size: 12px; padding: 4px 10px;">Medium</span>
+        {% elif finding.severity.value == 'low' %}
+          <span class="badge badge-low" style="font-size: 12px; padding: 4px 10px;">Low</span>
+        {% else %}
+          <span class="badge badge-info" style="font-size: 12px; padding: 4px 10px;">Informational</span>
+        {% endif %}
+
+        {% if finding.verification.value == 'verified' %}
+          <span class="badge badge-verified" style="font-size: 12px; padding: 4px 10px;">Verified</span>
+        {% elif finding.verification.value == 'suppressed' %}
+          <span class="badge badge-suppressed" style="font-size: 12px; padding: 4px 10px;">Suppressed</span>
+        {% elif finding.verification.value == 'needs_review' %}
+          <span class="badge badge-needs-review" style="font-size: 12px; padding: 4px 10px;">Needs Review</span>
+        {% else %}
+          <span class="badge badge-not-applicable" style="font-size: 12px; padding: 4px 10px;">Not Applicable</span>
+        {% endif %}
+
+        <span style="font-size: 12px; color: var(--text-muted);">
+          Confidence: <strong style="text-transform: uppercase;">{{ finding.confidence.value }}</strong>
+        </span>
+      </div>
+
+      <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">{{ finding.title }}</h1>
+      <p style="color: var(--text-muted); font-size: 13px;">
+        Finding ID: <code style="color: var(--brand-primary);">{{ finding.id }}</code> &bull;
+        Vulnerability Class: <code>{{ finding.vuln_class or 'unclassified' }}</code>
+      </p>
+    </div>
+
+    <!-- CVSS Score Tile -->
+    <div style="background-color: var(--bg-surface-alt); border: 1px solid var(--border-color); padding: 12px 20px; border-radius: 8px; text-align: center;">
+      <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 2px;">CVSS 4.0 Score</div>
+      <div style="font-size: 26px; font-weight: 800; color: var(--text-main);">{{ finding.cvss_score }}</div>
+    </div>
+  </div>
+
+  {% if finding.cvss_vector %}
+    <div style="margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border-color); font-size: 12px; color: var(--text-muted);">
+      <strong>Vector:</strong> <code style="font-family: ui-monospace, monospace;">{{ finding.cvss_vector }}</code>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Verification Explanation Banner -->
+<div class="card" style="border-left: 4px solid {% if finding.verification.value == 'verified' %}var(--ver-verified){% elif finding.verification.value == 'suppressed' %}var(--ver-suppressed){% elif finding.verification.value == 'needs_review' %}var(--ver-needs-review){% else %}var(--border-color){% endif %};">
+  <div class="card-header" style="border: none; margin-bottom: 6px; padding-bottom: 0;">
+    <h3 style="font-size: 14px; font-weight: 700;">Verification Outcome</h3>
+  </div>
+  <p style="font-size: 13px; color: var(--text-main);">
+    {% if finding.verification.value == 'verified' %}
+      <strong>Confirmed Vulnerable:</strong> An automated secondary verification probe (e.g. sqlmap or dalfox) successfully reproduced the vulnerability in a non-destructive test, validating that the issue is genuine and actionable.
+    {% elif finding.verification.value == 'suppressed' %}
+      <strong>Suppressed (False Positive):</strong> Targeted re-testing demonstrated no vulnerability or exploitable behavior. This finding has been suppressed from active risk calculations.
+    {% elif finding.verification.value == 'needs_review' %}
+      <strong>Ambiguous / Timeout:</strong> The automated re-check encountered an anti-automation barrier, server timeout, or transient error. Human security review is recommended.
+    {% else %}
+      <strong>No Automated Verifier:</strong> No deterministic automated verification plugin exists for this vulnerability class (e.g., informational headers, architectural findings). Assessed via initial scanner heuristics only.
+    {% endif %}
+  </p>
+</div>
+
+<!-- Finding Details Grid -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 20px;">
+  <!-- Target Location -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <h2 class="card-title">Target Location</h2>
+    </div>
+    <div style="font-size: 13px; display: flex; flex-direction: column; gap: 10px;">
+      <div>
+        <span style="font-weight: 600; color: var(--text-muted); display: block; font-size: 12px;">URL:</span>
+        <code style="word-break: break-all; color: var(--brand-primary);">{{ finding.url }}</code>
+      </div>
+      <div>
+        <span style="font-weight: 600; color: var(--text-muted); display: block; font-size: 12px;">HTTP Method:</span>
+        <code>{{ finding.method or 'GET' }}</code>
+      </div>
+      <div>
+        <span style="font-weight: 600; color: var(--text-muted); display: block; font-size: 12px;">Vulnerable Parameter:</span>
+        <code>{{ finding.parameter if finding.parameter else 'None / Body / Header' }}</code>
+      </div>
+    </div>
+  </div>
+
+  <!-- Taxonomy & Engines -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <h2 class="card-title">Taxonomy &amp; Attribution</h2>
+    </div>
+    <div style="font-size: 13px; display: flex; flex-direction: column; gap: 10px;">
+      <div>
+        <span style="font-weight: 600; color: var(--text-muted); display: block; font-size: 12px;">OWASP Top 10:2025:</span>
+        <strong>{{ finding.owasp_2025 or 'Unmapped' }}</strong>
+      </div>
+      <div>
+        <span style="font-weight: 600; color: var(--text-muted); display: block; font-size: 12px;">CWE Classification:</span>
+        {% if finding.cwe_id %}
+          <a href="https://cwe.mitre.org/data/definitions/{{ finding.cwe_id }}.html" target="_blank" style="color: var(--brand-primary); text-decoration: none;">
+            CWE-{{ finding.cwe_id }} &nearr;
+          </a>
+        {% else %}
+          <span style="color: var(--text-muted);">Unassigned</span>
+        {% endif %}
+      </div>
+      <div>
+        <span style="font-weight: 600; color: var(--text-muted); display: block; font-size: 12px;">Detecting Engines:</span>
+        <div style="margin-top: 4px;">
+          {% for eng in finding.engines %}
+            <span class="badge badge-tag">{{ eng }}</span>
+          {% else %}
+            <span class="badge badge-tag">Unknown</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% if finding.engine_refs %}
+        <div>
+          <span style="font-weight: 600; color: var(--text-muted); display: block; font-size: 12px;">Engine Rule References:</span>
+          <div style="font-family: ui-monospace, monospace; font-size: 11px; color: var(--text-muted);">
+            {{ finding.engine_refs | join(', ') }}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Description Section -->
+{% if finding.description %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Vulnerability Description</h2>
+  </div>
+  <p style="font-size: 13px; color: var(--text-main); line-height: 1.6;">
+    {{ finding.description }}
+  </p>
+</div>
+{% endif %}
+
+<!-- Evidence Section -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Technical Evidence &amp; Proof of Detection</h2>
+  </div>
+  {% if finding.evidence %}
+    <pre class="code-block">{{ finding.evidence }}</pre>
+  {% else %}
+    <p style="font-size: 13px; color: var(--text-muted); font-style: italic;">
+      No raw evidence snippet attached.
+    </p>
+  {% endif %}
+</div>
+
+<!-- Remediation Section -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Remediation Guidance</h2>
+  </div>
+  {% if finding.remediation %}
+    <div style="background-color: var(--bg-surface-alt); border-left: 4px solid var(--ver-verified); padding: 14px 16px; border-radius: 0 6px 6px 0; font-size: 13px; color: var(--text-main); line-height: 1.6;">
+      {{ finding.remediation }}
+    </div>
+  {% else %}
+    <p style="font-size: 13px; color: var(--text-muted);">
+      Follow secure coding best practices relevant to this CWE classification, including input validation, contextual output encoding, and strict access controls.
+    </p>
+  {% endif %}
+</div>
+{% endblock %}

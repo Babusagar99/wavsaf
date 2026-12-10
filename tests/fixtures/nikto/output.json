@@ -1,0 +1,32 @@
+{
+  "host": "127.0.0.1",
+  "ip": "127.0.0.1",
+  "port": "3000",
+  "banner": "Express",
+  "vulnerabilities": [
+    {
+      "id": "999103",
+      "OSVDB": "0",
+      "method": "GET",
+      "url": "/",
+      "msg": "The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type.",
+      "references": ""
+    },
+    {
+      "id": "999970",
+      "OSVDB": "0",
+      "method": "GET",
+      "url": "/",
+      "msg": "The anti-clickjacking X-Frame-Options header is not present.",
+      "references": ""
+    },
+    {
+      "id": "600050",
+      "OSVDB": "3092",
+      "method": "GET",
+      "url": "/api",
+      "msg": "An API endpoint was found. This may provide useful information.",
+      "references": ""
+    }
+  ]
+}

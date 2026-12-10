@@ -1,0 +1,40 @@
+# Default CVSS 4.0 base vectors per vulnerability class
+# These are used by score.py when no per-finding override exists.
+# Source: analyst judgement based on FIRST CVSS 4.0 specification
+vuln_class_vectors:
+  sqli:
+    vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"
+    description: "SQL Injection — network, low complexity, no auth"
+  xss:
+    vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N"
+    description: "Reflected/Stored XSS — requires user interaction"
+  csrf:
+    vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N"
+    description: "Cross-Site Request Forgery"
+  ssrf:
+    vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N"
+    description: "Server-Side Request Forgery"
+  idor:
+    vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
+    description: "Insecure Direct Object Reference"
+  path_traversal:
+    vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
+    description: "Path/Directory Traversal"
+  header_missing:
+    vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N"
+    description: "Missing security header — informational"
+  tls_weak:
+    vector: "CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
+    description: "Weak TLS configuration"
+  info_disclosure:
+    vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N"
+    description: "Information disclosure"
+  command_injection:
+    vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+    description: "OS Command Injection"
+  open_redirect:
+    vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N"
+    description: "Open Redirect"
+  default:
+    vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N"
+    description: "Default — informational, no impact"

@@ -1,0 +1,19 @@
+# Quick scan profile — minimal engines, fast timeouts
+profile: quick
+description: "Fast scan for development iteration"
+
+engines:
+  - nuclei
+  - nikto
+
+rate_limit:
+  requests_per_second: 20
+
+timeouts:
+  engine_timeout_seconds: 300
+  connect_timeout_seconds: 10
+
+max_concurrency: 2
+
+ajax_spider: false
+verify: true

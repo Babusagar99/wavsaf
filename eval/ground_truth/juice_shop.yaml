@@ -1,0 +1,35 @@
+# Ground truth: known vulnerabilities in OWASP Juice Shop
+# Source: Juice Shop official challenge list + manual verification
+# Status: DRAFT — to be reviewed and completed by hand
+target: http://127.0.0.1:3000
+vulnerabilities:
+  - title: "Reflected XSS in search"
+    url: "http://127.0.0.1:3000/search"
+    parameter: "q"
+    vuln_class: "xss"
+    cwe: 79
+    method: "GET"
+  - title: "SQL Injection in login"
+    url: "http://127.0.0.1:3000/rest/user/login"
+    parameter: "email"
+    vuln_class: "sqli"
+    cwe: 89
+    method: "POST"
+  - title: "Broken Access Control — admin section"
+    url: "http://127.0.0.1:3000/administration"
+    parameter: ""
+    vuln_class: "idor"
+    cwe: 639
+    method: "GET"
+  - title: "Missing X-Frame-Options"
+    url: "http://127.0.0.1:3000/"
+    parameter: ""
+    vuln_class: "header_missing"
+    cwe: 1021
+    method: "GET"
+  - title: "Missing Content-Security-Policy"
+    url: "http://127.0.0.1:3000/"
+    parameter: ""
+    vuln_class: "header_missing"
+    cwe: 693
+    method: "GET"

@@ -1,0 +1,21 @@
+# Full scan profile — all engines, thorough settings
+profile: full
+description: "Comprehensive scan with all available engines"
+
+engines:
+  - zap
+  - nuclei
+  - wapiti
+  - nikto
+
+rate_limit:
+  requests_per_second: 10
+
+timeouts:
+  engine_timeout_seconds: 1800
+  connect_timeout_seconds: 10
+
+max_concurrency: 2
+
+ajax_spider: true
+verify: true

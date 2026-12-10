@@ -1,0 +1,19 @@
+{
+  "success": true,
+  "data": [
+    {
+      "status": 1,
+      "type": 1,
+      "value": [
+        {
+          "place": "POST",
+          "parameter": "email",
+          "dbms": "SQLite",
+          "title": "OR boolean-based blind",
+          "payload": "email=' OR '1'='1"
+        }
+      ]
+    }
+  ],
+  "error": []
+}

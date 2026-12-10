@@ -1,0 +1,45 @@
+# WAVSAF lab targets — Docker Compose
+# Published on 127.0.0.1 ONLY for safety.
+# Usage: wavsaf lab up / wavsaf lab down / wavsaf lab status
+
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    container_name: wavsaf-juice-shop
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+    mem_limit: 512m
+
+  dvwa:
+    image: vulnerables/web-dvwa:latest
+    container_name: wavsaf-dvwa
+    ports:
+      - "127.0.0.1:4280:80"
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      - MYSQL_RANDOM_ROOT_PASSWORD=yes
+    depends_on:
+      - dvwa-db
+
+  dvwa-db:
+    image: mariadb:10
+    container_name: wavsaf-dvwa-db
+    environment:
+      - MYSQL_ROOT_PASSWORD=dvwa
+      - MYSQL_DATABASE=dvwa
+      - MYSQL_USER=dvwa
+      - MYSQL_PASSWORD=dvwa
+    restart: unless-stopped
+    mem_limit: 256m
+
+  webgoat:
+    image: webgoat/webgoat:latest
+    container_name: wavsaf-webgoat
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      - WEBGOAT_PORT=8080

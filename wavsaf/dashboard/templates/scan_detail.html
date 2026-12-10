@@ -1,0 +1,408 @@
+{% extends "base.html" %}
+
+{% block title %}Scan {{ scan.id }} — WAVSAF{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb & Back -->
+<div style="margin-bottom: 16px;">
+  <a href="/" style="color: var(--text-muted); text-decoration: none; font-size: 13px;">&larr; Back to Overview</a>
+</div>
+
+<!-- Scan Info Header -->
+<div class="card" style="margin-bottom: 24px;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">{{ scan.target }}</h1>
+        <span class="badge badge-tag" style="font-size: 12px;">{{ scan.profile | upper }}</span>
+      </div>
+      <p style="color: var(--text-muted); font-size: 13px;">
+        Scan ID: <code style="font-weight: 600; color: var(--brand-primary);">{{ scan.id }}</code>
+      </p>
+    </div>
+
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <a href="/report/{{ scan.id }}/html" target="_blank" class="btn btn-secondary btn-sm">HTML Report</a>
+      <a href="/report/{{ scan.id }}/pdf" target="_blank" class="btn btn-secondary btn-sm">Download PDF</a>
+      <a href="/compare?scan_a={{ scan.id }}" class="btn btn-primary btn-sm">Compare Scan</a>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+    <div>
+      <div class="kpi-label">Started</div>
+      <div style="font-size: 14px; font-weight: 600;">
+        {{ scan.started.strftime('%Y-%m-%d %H:%M:%S UTC') if scan.started else 'N/A' }}
+      </div>
+    </div>
+    <div>
+      <div class="kpi-label">Duration</div>
+      <div style="font-size: 14px; font-weight: 600;">
+        {% if scan.started and scan.finished %}
+          {% set seconds = (scan.finished - scan.started).total_seconds() | int %}
+          {{ seconds // 60 }}m {{ seconds % 60 }}s
+        {% else %}
+          In progress / N/A
+        {% endif %}
+      </div>
+    </div>
+    <div>
+      <div class="kpi-label">Total Correlated Findings</div>
+      <div style="font-size: 14px; font-weight: 700; color: var(--brand-primary);">
+        {{ scan.finding_count if scan.finding_count is defined else (findings | length) }}
+      </div>
+    </div>
+    <div>
+      <div class="kpi-label">Engines Active</div>
+      <div style="font-size: 13px; font-weight: 600;">
+        {% for r in scan.engine_runs %}
+          <span class="badge badge-tag">{{ r.engine }}{% if r.version %} v{{ r.version }}{% endif %}</span>
+        {% else %}
+          <span style="color: var(--text-muted);">Ensemble</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Grid -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; margin-bottom: 24px;">
+  <!-- Severity Bar Chart -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <h2 class="card-title">Severity Breakdown</h2>
+    </div>
+    <div style="position: relative; height: 240px;">
+      <canvas id="severityChart"></canvas>
+    </div>
+  </div>
+
+  <!-- OWASP 2025 Coverage Chart (Horizontal) -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <h2 class="card-title">OWASP Top 10:2025 Coverage</h2>
+    </div>
+    <div style="position: relative; height: 240px;">
+      <canvas id="owaspChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Engine Contribution Chart -->
+  <div class="card" style="margin-bottom: 0; grid-column: 1 / -1;">
+    <div class="card-header">
+      <h2 class="card-title">Engine Contribution &amp; Uniqueness</h2>
+      <span style="font-size: 12px; color: var(--text-muted);">Total findings detected vs findings unique to single engine (RQ1)</span>
+    </div>
+    <div style="position: relative; height: 220px;">
+      <canvas id="engineChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Findings Section & Filters -->
+<div class="card">
+  <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+    <div>
+      <h2 class="card-title">Correlated Findings</h2>
+      <span id="filterCount" style="font-size: 12px; color: var(--text-muted);">
+        Showing {{ findings | length }} finding(s)
+      </span>
+    </div>
+
+    <!-- Filter Controls -->
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+      <div>
+        <select id="severityFilter" class="form-select" style="padding: 6px 10px; font-size: 12px;">
+          <option value="all">All Severities</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+          <option value="info">Informational</option>
+        </select>
+      </div>
+
+      <div>
+        <select id="verificationFilter" class="form-select" style="padding: 6px 10px; font-size: 12px;">
+          <option value="all">All Verification</option>
+          <option value="verified">Verified</option>
+          <option value="suppressed">Suppressed</option>
+          <option value="needs_review">Needs Review</option>
+          <option value="not_applicable">Not Applicable</option>
+        </select>
+      </div>
+
+      <div>
+        <select id="engineFilter" class="form-select" style="padding: 6px 10px; font-size: 12px;">
+          <option value="all">All Engines</option>
+          <option value="zap">ZAP</option>
+          <option value="nuclei">Nuclei</option>
+          <option value="wapiti">Wapiti</option>
+          <option value="nikto">Nikto</option>
+        </select>
+      </div>
+
+      <button id="resetFiltersBtn" class="btn btn-secondary btn-sm">Reset</button>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Severity</th>
+          <th>Title</th>
+          <th>URL &amp; Parameter</th>
+          <th>Engines</th>
+          <th>Verification</th>
+          <th>CVSS</th>
+          <th style="text-align: right;">Action</th>
+        </tr>
+      </thead>
+      <tbody id="findingsTableBody">
+        {% for f in findings %}
+          <tr data-finding-id="{{ f.id }}"
+              data-severity="{{ f.severity.value }}"
+              data-verification="{{ f.verification.value }}"
+              data-engines="{{ f.engines | join(',') | lower }}">
+            <td>
+              {% if f.severity.value == 'critical' %}
+                <span class="badge badge-critical">Critical</span>
+              {% elif f.severity.value == 'high' %}
+                <span class="badge badge-high">High</span>
+              {% elif f.severity.value == 'medium' %}
+                <span class="badge badge-medium">Medium</span>
+              {% elif f.severity.value == 'low' %}
+                <span class="badge badge-low">Low</span>
+              {% else %}
+                <span class="badge badge-info">Info</span>
+              {% endif %}
+            </td>
+            <td>
+              <strong style="color: var(--text-main);">{{ f.title }}</strong>
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                {% if f.cwe_id %}CWE-{{ f.cwe_id }} &bull; {% endif %}{{ f.owasp_2025 or 'Unmapped' }}
+              </div>
+            </td>
+            <td>
+              <div style="font-family: ui-monospace, monospace; font-size: 12px; color: var(--brand-primary); word-break: break-all;">
+                {{ f.method or 'GET' }} {{ f.url }}
+              </div>
+              {% if f.parameter %}
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                  Param: <code>{{ f.parameter }}</code>
+                </div>
+              {% endif %}
+            </td>
+            <td>
+              {% for eng in f.engines %}
+                <span class="badge badge-tag">{{ eng }}</span>
+              {% else %}
+                <span class="badge badge-tag">Unknown</span>
+              {% endfor %}
+            </td>
+            <td>
+              {% if f.verification.value == 'verified' %}
+                <span class="badge badge-verified">Verified</span>
+              {% elif f.verification.value == 'suppressed' %}
+                <span class="badge badge-suppressed">Suppressed</span>
+              {% elif f.verification.value == 'needs_review' %}
+                <span class="badge badge-needs-review">Needs Review</span>
+              {% else %}
+                <span class="badge badge-not-applicable">Not Applicable</span>
+              {% endif %}
+            </td>
+            <td>
+              <strong>{{ f.cvss_score }}</strong>
+            </td>
+            <td style="text-align: right;">
+              <a href="/finding/{{ scan.id }}/{{ f.id }}" class="btn btn-secondary btn-sm">Inspect &rarr;</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 32px; color: var(--text-muted);">
+              No findings recorded for this scan.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function() {
+    // 1. Severity Bar Chart
+    {% set sev_counts = scan.severity_counts %}
+    const sevCanvas = document.getElementById('severityChart');
+    if (sevCanvas) {
+      new Chart(sevCanvas, {
+        type: 'bar',
+        data: {
+          labels: ['Critical', 'High', 'Medium', 'Low', 'Info'],
+          datasets: [{
+            label: 'Findings',
+            data: [
+              {{ sev_counts.get('critical', 0) }},
+              {{ sev_counts.get('high', 0) }},
+              {{ sev_counts.get('medium', 0) }},
+              {{ sev_counts.get('low', 0) }},
+              {{ sev_counts.get('info', 0) }}
+            ],
+            backgroundColor: ['#dc2626', '#ea580c', '#f59e0b', '#3b82f6', '#6b7280'],
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    // 2. OWASP 2025 Horizontal Bar Chart
+    const owaspCanvas = document.getElementById('owaspChart');
+    if (owaspCanvas) {
+      const owaspLabels = ['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'A08', 'A09', 'A10'];
+      const owaspCounts = [
+        {% for code in ['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'A08', 'A09', 'A10'] %}
+          {% set ns = namespace(c=0) %}
+          {% for f in findings %}
+            {% if code in (f.owasp_2025 or '') and f.verification.value != 'suppressed' %}
+              {% set ns.c = ns.c + 1 %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.c }},
+        {% endfor %}
+      ];
+
+      new Chart(owaspCanvas, {
+        type: 'bar',
+        data: {
+          labels: owaspLabels,
+          datasets: [{
+            label: 'Active Findings',
+            data: owaspCounts,
+            backgroundColor: '#0284c7',
+            borderRadius: 4
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    // 3. Engine Contribution & Uniqueness Chart
+    const engineCanvas = document.getElementById('engineChart');
+    if (engineCanvas) {
+      // Gather engines and calculate stats dynamically from table rows
+      const rows = Array.from(document.querySelectorAll('#findingsTableBody tr[data-finding-id]'));
+      const engineTotals = {};
+      const engineUniques = {};
+
+      rows.forEach(r => {
+        const engList = (r.getAttribute('data-engines') || '').split(',').map(s => s.trim()).filter(Boolean);
+        const isUnique = engList.length === 1;
+        engList.forEach(eng => {
+          engineTotals[eng] = (engineTotals[eng] || 0) + 1;
+          if (isUnique) {
+            engineUniques[eng] = (engineUniques[eng] || 0) + 1;
+          }
+        });
+      });
+
+      const engines = Object.keys(engineTotals);
+      const totalData = engines.map(e => engineTotals[e] || 0);
+      const uniqueData = engines.map(e => engineUniques[e] || 0);
+
+      new Chart(engineCanvas, {
+        type: 'bar',
+        data: {
+          labels: engines.length ? engines.map(e => e.toUpperCase()) : ['No Data'],
+          datasets: [
+            {
+              label: 'Total Findings Detected',
+              data: totalData.length ? totalData : [0],
+              backgroundColor: '#3b82f6',
+              borderRadius: 4
+            },
+            {
+              label: 'Unique to Engine (Sole Detector)',
+              data: uniqueData.length ? uniqueData : [0],
+              backgroundColor: '#10b981',
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top' } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    // 4. Client-side Table Filtering
+    const sevFilter = document.getElementById('severityFilter');
+    const verFilter = document.getElementById('verificationFilter');
+    const engFilter = document.getElementById('engineFilter');
+    const resetBtn = document.getElementById('resetFiltersBtn');
+    const countDisplay = document.getElementById('filterCount');
+    const tbody = document.getElementById('findingsTableBody');
+
+    function applyFilters() {
+      const selectedSev = sevFilter.value;
+      const selectedVer = verFilter.value;
+      const selectedEng = engFilter.value;
+
+      const rows = tbody.querySelectorAll('tr[data-finding-id]');
+      let visibleCount = 0;
+
+      rows.forEach(row => {
+        const rowSev = row.getAttribute('data-severity');
+        const rowVer = row.getAttribute('data-verification');
+        const rowEngs = row.getAttribute('data-engines') || '';
+
+        const sevMatch = (selectedSev === 'all') || (rowSev === selectedSev);
+        const verMatch = (selectedVer === 'all') || (rowVer === selectedVer);
+        const engMatch = (selectedEng === 'all') || (rowEngs.includes(selectedEng));
+
+        if (sevMatch && verMatch && engMatch) {
+          row.style.display = '';
+          visibleCount++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      if (countDisplay) {
+        countDisplay.textContent = `Showing ${visibleCount} of ${rows.length} finding(s)`;
+      }
+    }
+
+    if (sevFilter) sevFilter.addEventListener('change', applyFilters);
+    if (verFilter) verFilter.addEventListener('change', applyFilters);
+    if (engFilter) engFilter.addEventListener('change', applyFilters);
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        sevFilter.value = 'all';
+        verFilter.value = 'all';
+        engFilter.value = 'all';
+        applyFilters();
+      });
+    }
+  })();
+</script>
+{% endblock %}

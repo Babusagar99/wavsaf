@@ -1,0 +1,45 @@
+# WAVSAF tool definitions
+# Each entry tells tools.py how to find the binary and extract its version.
+# The 'path' field is optional — if omitted, the binary is found via PATH.
+# On the development Mac every scanner will show as missing; that is expected.
+
+tools:
+  - name: ZAP
+    binary: zaproxy
+    version_cmd: ["zaproxy", "-version"]
+    version_regex: "(\\d+\\.\\d+\\.\\d+)"
+
+  - name: Nuclei
+    binary: nuclei
+    version_cmd: ["nuclei", "-version"]
+    version_regex: "v?(\\d+\\.\\d+\\.\\d+)"
+
+  - name: Wapiti
+    binary: wapiti
+    version_cmd: ["wapiti", "--version"]
+    version_regex: "(\\d+\\.\\d+\\.\\d+)"
+
+  - name: Nikto
+    binary: nikto
+    version_cmd: ["nikto", "-Version"]
+    version_regex: "(\\d+\\.\\d+\\.\\d+)"
+
+  - name: WhatWeb
+    binary: whatweb
+    version_cmd: ["whatweb", "--version"]
+    version_regex: "v?(\\d+\\.\\d+\\.\\d+)"
+
+  - name: testssl.sh
+    binary: testssl
+    version_cmd: ["testssl", "--version"]
+    version_regex: "(\\d+\\.\\d+[\\.\\w-]*)"
+
+  - name: sqlmap
+    binary: sqlmap
+    version_cmd: ["sqlmap", "--version"]
+    version_regex: "(\\d+\\.\\d+[\\.\\d]*)"
+
+  - name: Dalfox
+    binary: dalfox
+    version_cmd: ["dalfox", "version"]
+    version_regex: "v?(\\d+\\.\\d+\\.\\d+)"
